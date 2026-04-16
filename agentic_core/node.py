@@ -19,6 +19,7 @@ class NodeType(Enum):
     SOP = "sop"
     AGENT = "agent"
     SUBGRAPH = "subgraph"
+    LOOP = "loop"
 
 
 class NodeStatus(Enum):
@@ -168,3 +169,79 @@ class SubGraphNode(BaseNode):
 
 # Convenience alias so external code uses AgentNode for the LLM type
 AgentNode = LLMAgentNode
+
+
+class LoopNode(BaseNode):
+    """
+    Feedback loop node: execute inner node → QualityGate → reflect → repeat.
+
+    From the Executor/DAG perspective this is a single opaque node — DAG acyclicity
+    is preserved.  The loop lives entirely inside execute().
+
+    Args:
+        id:          Node id (must be unique in Plan)
+        name:        Human-readable label
+        inner:       The BaseNode being retried (e.g. an LLMAgentNode)
+        gate:        QualityGate that decides CONTINUE vs REVISE
+        max_iter:    Hard cap on iterations (default 3)
+        reflect_fn:  Optional callable(ctx, result) → ctx that enriches
+                     NodeContext with QA feedback before the next iteration.
+                     If None, context is passed unchanged.
+
+    Iteration logic:
+        1. Run inner.execute(ctx)
+        2. Evaluate via gate
+        3. If CONTINUE (or ABORT): return immediately
+        4. If REVISE/ROLLBACK: call reflect_fn, increment iteration, goto 1
+        5. After max_iter: return best result seen so far
+    """
+
+    def __init__(
+        self,
+        id: str,
+        name: str,
+        inner: BaseNode,
+        gate: "QualityGate",  # forward ref — avoids circular import at module level
+        max_iter: int = 3,
+        reflect_fn: Callable[[NodeContext, NodeResult], NodeContext] | None = None,
+    ):
+        super().__init__(id, name, NodeType.LOOP)
+        self.inner = inner
+        self.gate = gate
+        self.max_iter = max_iter
+        self.reflect_fn = reflect_fn
+
+    def execute(self, context: NodeContext) -> NodeResult:
+        from .quality import RollbackDecision  # local import avoids circular dep
+
+        best: NodeResult | None = None
+        ctx = context
+
+        for iteration in range(self.max_iter):
+            result = self.inner.execute(ctx)
+
+            # Track best result seen (highest quality_score)
+            if best is None or result.quality_score > best.quality_score:
+                best = result
+
+            decision, score = self.gate.evaluate(
+                result.data,
+                budget_exceeded=(ctx.budget_remaining <= 0),
+            )
+
+            if decision in (RollbackDecision.CONTINUE, RollbackDecision.ABORT):
+                return result
+
+            # REVISE or ROLLBACK → reflect and retry
+            if self.reflect_fn is not None:
+                ctx = self.reflect_fn(ctx, result)
+
+        # Max iterations exhausted — return best effort
+        assert best is not None
+        return best
+
+    def to_dict(self) -> dict[str, Any]:
+        d = super().to_dict()
+        d["inner"] = self.inner.to_dict()
+        d["max_iter"] = self.max_iter
+        return d

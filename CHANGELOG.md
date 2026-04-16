@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.3.0] — 2026-04-16
+
+### Added
+- `LoopNode` in `node.py`: feedback loop encapsulation as a single DAG node
+  - `inner`: any `BaseNode` to be retried
+  - `gate`: `QualityGate` decides CONTINUE / REVISE / ABORT per iteration
+  - `max_iter`: hard cap (default 3); returns best result on exhaustion
+  - `reflect_fn`: optional `(ctx, result) → ctx` to inject QA feedback into next iteration's context
+  - `NodeType.LOOP` enum variant
+  - DAG acyclicity preserved — loop is opaque to `Executor`
+- `__init__.py`: export `LoopNode`
+- `tests/test_loop_node.py`: 11 new tests (63 total passing)
+
+---
+
 ## [0.2.0] — 2026-04-16
 
 ### Added
