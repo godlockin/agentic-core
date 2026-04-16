@@ -34,6 +34,7 @@ from .quality import (
     RollbackDecision,
     VetoMetric,
 )
+from .retrospective import LessonEntry, LessonsStore, Retrospective
 
 __all__ = [
     "BaseNode",
@@ -65,4 +66,7 @@ __all__ = [
     "TaskAnalysis",
     "TaskComplexity",
     "StubGraphBuilder",
+    "Retrospective",
+    "LessonsStore",
+    "LessonEntry",
 ]

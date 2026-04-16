@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .plan import EdgeMode, Plan, PlanEdge, PlanNode
+from .retrospective import Retrospective
 
 
 class TaskComplexity(Enum):
@@ -100,15 +101,25 @@ class Council:
     Phase 2: swap in LLMGraphBuilder by passing graph_builder= kwarg.
     """
 
-    def __init__(self, run_dir: Path, graph_builder: Any | None = None):
+    def __init__(
+        self,
+        run_dir: Path,
+        graph_builder: Any | None = None,
+        retrospective: Retrospective | None = None,
+    ):
         self.run_dir = run_dir
         self._builder = graph_builder or StubGraphBuilder(run_dir=run_dir)
         self._plan_counter = 0
+        # Retrospective: inject historical lessons as constraints during analyze()
+        self._retrospective = retrospective or Retrospective(run_dir=run_dir)
 
-    def analyze(self, task_description: str) -> TaskAnalysis:
+    def analyze(self, task_description: str, inject_lessons: bool = True) -> TaskAnalysis:
         """
         Analyse task and return TaskAnalysis.
+        Analyse task and return TaskAnalysis.
         Phase 1: heuristic complexity detection (word count + keywords).
+        If inject_lessons=True, loads historical lessons from Retrospective
+        and appends them to TaskAnalysis.constraints for downstream use.
         """
         words = task_description.lower().split()
         n = len(words)
@@ -124,16 +135,25 @@ class Council:
         else:
             complexity = TaskComplexity.COMPLEX
 
+        constraints: dict[str, Any] = {}
+
+        # Inject historical lessons as constraints (Phase 1: text block)
+        if inject_lessons and self._retrospective:
+            lessons_text = self._retrospective.format_for_council()
+            if lessons_text:
+                constraints["historical_lessons"] = lessons_text
+
         return TaskAnalysis(
             task_description=task_description,
             complexity=complexity,
             domains=["general"],
             required_experts=["GeneralAnalyst"],
+            constraints=constraints,
         )
 
-    def build_initial_plan(self, task_description: str) -> Plan:
+    def build_initial_plan(self, task_description: str, inject_lessons: bool = True) -> Plan:
         self._plan_counter += 1
-        analysis = self.analyze(task_description)
+        analysis = self.analyze(task_description, inject_lessons=inject_lessons)
         plan_id = f"p_{self._plan_counter:03d}"
         return self._builder.build(analysis, plan_id=plan_id, version=1)
 
