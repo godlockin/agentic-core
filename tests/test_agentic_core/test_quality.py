@@ -1,6 +1,6 @@
 # tests/test_agentic_core/test_quality.py
 import pytest
-from src.agentic_core.quality import (
+from agentic_core.quality import (
     QualityMetric, QualityGate, RollbackDecision,
     CompletenessMetric, ConfidenceMetric
 )

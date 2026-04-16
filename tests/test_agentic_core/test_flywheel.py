@@ -8,11 +8,11 @@ End-to-end flywheel test:
 import asyncio
 import pytest
 from pathlib import Path
-from src.agentic_core.council import Council
-from src.agentic_core.executor import Executor
-from src.agentic_core.node import ToolNode, NodeContext, NodeResult, CostEstimate
-from src.agentic_core.plan import PlanVersionTree, CheckpointStore
-from src.agentic_core.quality import QualityGate, CompletenessMetric
+from agentic_core.council import Council
+from agentic_core.executor import Executor
+from agentic_core.node import ToolNode, NodeContext, NodeResult, CostEstimate
+from agentic_core.plan import PlanVersionTree, CheckpointStore
+from agentic_core.quality import QualityGate, CompletenessMetric
 
 
 @pytest.fixture

@@ -1,11 +1,11 @@
 # tests/test_agentic_core/test_council.py
 import pytest
 from pathlib import Path
-from src.agentic_core.council import (
+from agentic_core.council import (
     TaskAnalysis, TaskComplexity, Council,
     StubGraphBuilder
 )
-from src.agentic_core.plan import Plan
+from agentic_core.plan import Plan
 
 
 def test_task_complexity_enum():

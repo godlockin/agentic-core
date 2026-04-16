@@ -3,7 +3,7 @@ import json
 import pytest
 import tempfile
 from pathlib import Path
-from src.agentic_core.plan import (
+from agentic_core.plan import (
     Plan, PlanEdge, EdgeMode, PlanNode,
     PlanVersionTree, CheckpointStore
 )

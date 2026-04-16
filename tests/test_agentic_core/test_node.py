@@ -1,7 +1,7 @@
 # tests/test_agentic_core/test_node.py
 import pytest
 from dataclasses import dataclass
-from src.agentic_core.node import (
+from agentic_core.node import (
     NodeType, NodeStatus, NodeContext, NodeResult,
     CostEstimate, ToolNode, AgentNode, SubGraphNode
 )
